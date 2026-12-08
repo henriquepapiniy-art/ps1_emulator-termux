@@ -147,7 +147,7 @@ mod tests {
         let mut cpu = CpuState::new(BASE);
         cpu.set_reg(1, 0xffff_0000); cpu.set_reg(2, 0x0f0f_0f0f);
         execute(&mut cpu, &[r(1,2,3,0x24),r(1,2,4,0x25),r(1,2,5,0x26),r(1,2,6,0x27)]);
-        assert_eq!([cpu.reg(3),cpu.reg(4),cpu.reg(5),cpu.reg(6)], [0x0f0f_0000,0xffff_0f0f,0xf0f0_0f0f,0]);
+        assert_eq!([cpu.reg(3),cpu.reg(4),cpu.reg(5),cpu.reg(6)], [0x0f0f_0000,0xffff_0f0f,0xf0f0_0f0f,0x0000_f0f0]);
         let mut cmp = CpuState::new(BASE);
         cmp.set_reg(1, u32::MAX); cmp.set_reg(2, 1);
         execute(&mut cmp, &[r(1,2,3,0x2a),r(1,2,4,0x2b)]);
@@ -177,7 +177,7 @@ mod tests {
     fn beq_and_bne_apply_delay_slot() {
         let mut cpu = CpuState::new(BASE); cpu.set_reg(1, 4); cpu.set_reg(2, 4);
         let mut mem = TestMemory::new(BASE, 64);
-        mem.load_words(BASE, &[i(0x04,1,2,2),i(0x09,0,3,7),i(0x09,0,4,1),i(0x05,1,0,1)]).unwrap();
+        mem.load_words(BASE, &[i(0x04,1,2,2),i(0x09,0,3,7),i(0x09,0,4,1),i(0x05,1,0,1),i(0x09,0,5,5),i(0x09,0,6,6)]).unwrap();
         cpu.step(&mut mem).unwrap(); assert_eq!(cpu.pc, BASE + 4);
         cpu.step(&mut mem).unwrap(); assert_eq!(cpu.reg(3), 7);
         cpu.step(&mut mem).unwrap(); assert_eq!(cpu.reg(4), 0);
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn jump_and_jal_preserve_delay_slot_and_link_address() {
-        let target = 0x1000_0020;
+        let target = BASE + 0x20;
         let j = (0x02u32 << 26) | ((target >> 2) & 0x03ff_ffff);
         let mut cpu = CpuState::new(BASE);
         let mut mem = TestMemory::new(BASE, 64);
