@@ -1,4 +1,4 @@
-mod cpu;
+pub mod cpu;
 mod diagnostics;
 
 use cpu::{memory::{Memory, Ps1Memory}, CpuState};
