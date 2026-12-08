@@ -11,9 +11,10 @@ fn main() -> ExitCode {
 
     let cpu = cpu::CpuState::default();
     println!(
-        "\nPreparação MIPS R3000A: estado inicial criado (PC = {:#010X}).",
-        cpu.pc
+        "\nPreparação MIPS R3000A: PC = {:#010X}, 32 registradores, HI = {}, LO = {}.",
+        cpu.pc, cpu.hi, cpu.lo
     );
+    println!("Registrador zero (r0): {}", cpu.registers[0]);
     println!("Próxima etapa: implementar decodificação e execução de instruções na versão 0.2.");
 
     ExitCode::SUCCESS
