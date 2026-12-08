@@ -101,8 +101,12 @@ pub struct Ps1Memory {
 
 impl Default for Ps1Memory {
     fn default() -> Self {
-        Self { ram: vec![0; RAM_SIZE], scratchpad: vec![0; SCRATCHPAD_SIZE],
-            bios: vec![0; BIOS_SIZE], bios_loaded: false }
+        Self {
+            ram: vec![0; RAM_SIZE],
+            scratchpad: vec![0; SCRATCHPAD_SIZE],
+            bios: vec![0; BIOS_SIZE],
+            bios_loaded: false,
+        }
     }
 }
 
@@ -153,10 +157,53 @@ impl Memory for Ps1Memory {
             Region::Bios(i) => Ok(self.bios[i]),
         }
     }
+
     fn write8(&mut self, address: u32, value: u8) -> Result<(), CpuError> {
         match self.locate(address, true)? {
             Region::Ram(i) => self.ram[i] = value,
             Region::Scratchpad(i) => self.scratchpad[i] = value,
+            Region::Bios(_) => unreachable!("BIOS write rejected by locate"),
+        }
+        Ok(())
+    }
+
+    // Alinhamento garante que a operação inteira permanece dentro da região
+    // física, inclusive no último word da RAM, Scratchpad ou BIOS.
+    fn read16(&mut self, address: u32) -> Result<u16, CpuError> {
+        if address & 1 != 0 { return Err(CpuError::AddressError(address)); }
+        match self.locate(address, false)? {
+            Region::Ram(i) => Ok(u16::from_le_bytes([self.ram[i], self.ram[i + 1]])),
+            Region::Scratchpad(i) => Ok(u16::from_le_bytes([self.scratchpad[i], self.scratchpad[i + 1]])),
+            Region::Bios(i) => Ok(u16::from_le_bytes([self.bios[i], self.bios[i + 1]])),
+        }
+    }
+
+    fn read_word(&mut self, address: u32) -> Result<u32, CpuError> {
+        if address & 3 != 0 { return Err(CpuError::AddressError(address)); }
+        match self.locate(address, false)? {
+            Region::Ram(i) => Ok(u32::from_le_bytes(self.ram[i..i + 4].try_into().expect("aligned RAM word"))),
+            Region::Scratchpad(i) => Ok(u32::from_le_bytes(self.scratchpad[i..i + 4].try_into().expect("aligned scratchpad word"))),
+            Region::Bios(i) => Ok(u32::from_le_bytes(self.bios[i..i + 4].try_into().expect("aligned BIOS word"))),
+        }
+    }
+
+    fn write16(&mut self, address: u32, value: u16) -> Result<(), CpuError> {
+        if address & 1 != 0 { return Err(CpuError::AddressError(address)); }
+        let bytes = value.to_le_bytes();
+        match self.locate(address, true)? {
+            Region::Ram(i) => self.ram[i..i + 2].copy_from_slice(&bytes),
+            Region::Scratchpad(i) => self.scratchpad[i..i + 2].copy_from_slice(&bytes),
+            Region::Bios(_) => unreachable!("BIOS write rejected by locate"),
+        }
+        Ok(())
+    }
+
+    fn write_word(&mut self, address: u32, value: u32) -> Result<(), CpuError> {
+        if address & 3 != 0 { return Err(CpuError::AddressError(address)); }
+        let bytes = value.to_le_bytes();
+        match self.locate(address, true)? {
+            Region::Ram(i) => self.ram[i..i + 4].copy_from_slice(&bytes),
+            Region::Scratchpad(i) => self.scratchpad[i..i + 4].copy_from_slice(&bytes),
             Region::Bios(_) => unreachable!("BIOS write rejected by locate"),
         }
         Ok(())
@@ -220,9 +267,19 @@ mod tests {
     #[test]
     fn cpu_can_execute_from_ps1_memory_map() {
         let mut m = Ps1Memory::new();
-        m.write_word(0, 0x2401_002A).unwrap(); // ADDIU r1, r0, 42
+        m.write_word(0, 0x2401_002A).unwrap();
         let mut cpu = crate::cpu::CpuState::new(0);
         cpu.step(&mut m).unwrap();
         assert_eq!(cpu.reg(1), 42);
+    }
+
+    #[test]
+    fn fast_word_access_preserves_ram_mirror_and_region_boundaries() {
+        let mut m = Ps1Memory::new();
+        m.write_word(RAM_SIZE as u32 - 4, 0x1234_5678).unwrap();
+        assert_eq!(m.read_word(RAM_SIZE as u32 - 4).unwrap(), 0x1234_5678);
+        assert_eq!(m.read_word(0x0020_0000 + RAM_SIZE as u32 - 4).unwrap(), 0x1234_5678);
+        m.write_word(SCRATCHPAD_BASE + SCRATCHPAD_SIZE as u32 - 4, 0xAABB_CCDD).unwrap();
+        assert_eq!(m.read_word(SCRATCHPAD_BASE + SCRATCHPAD_SIZE as u32 - 4).unwrap(), 0xAABB_CCDD);
     }
 }
