@@ -19,7 +19,12 @@ pub struct CpuState {
 
 impl Default for CpuState {
     fn default() -> Self {
-        Self { registers: [0; 32], pc: 0xBFC0_0000, hi: 0, lo: 0 }
+        Self {
+            registers: [0; 32],
+            pc: 0xBFC0_0000,
+            hi: 0,
+            lo: 0,
+        }
     }
 }
 

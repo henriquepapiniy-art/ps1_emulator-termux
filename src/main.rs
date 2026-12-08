@@ -10,7 +10,10 @@ fn main() -> ExitCode {
     diagnostics::print_report();
 
     let cpu = cpu::CpuState::default();
-    println!("\nPreparação MIPS R3000A: estado inicial criado (PC = {:#010X}).", cpu.pc);
+    println!(
+        "\nPreparação MIPS R3000A: estado inicial criado (PC = {:#010X}).",
+        cpu.pc
+    );
     println!("Próxima etapa: implementar decodificação e execução de instruções na versão 0.2.");
 
     ExitCode::SUCCESS
