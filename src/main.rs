@@ -1,13 +1,9 @@
-pub mod cpu;
-mod diagnostics;
-
-use cpu::{memory::{Memory, Ps1Memory}, CpuState};
+use ps1_emulator::cpu::{memory::{Memory, Ps1Memory}, CpuState};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    println!("PS1 Emulator Rust v{}", env!("CARGO_PKG_VERSION"));
-    println!("Núcleo MIPS R3000A com mapa inicial de memória PS1.\n");
-    diagnostics::print_report();
+    println!("{}", ps1_emulator::core_status());
+    ps1_emulator::diagnostics::print_report();
 
     let mut memory = Ps1Memory::new();
     let cpu = CpuState::default();

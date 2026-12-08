@@ -1,13 +1,20 @@
 [package]
 name = "ps1-emulator-termux"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
-description = "CPU MIPS R3000A e mapa inicial de memória PS1 para Termux"
+description = "Núcleo inicial MIPS R3000A e mapa de memória PS1 para Termux e Android"
 license = "MIT"
+
+[lib]
+name = "ps1_emulator"
+crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "ps1-emulator"
 path = "src/main.rs"
+
+[dependencies]
+jni = "0.21"
 
 [profile.release]
 opt-level = 2
