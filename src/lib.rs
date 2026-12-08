@@ -13,7 +13,7 @@ pub fn core_status() -> String {
 /// Ponte JNI usada pelo aplicativo Android.
 #[no_mangle]
 pub extern "system" fn Java_com_example_ps1emulator_MainActivity_nativeCoreStatus(
-    mut env: jni::JNIEnv,
+    env: jni::JNIEnv,
     _class: jni::objects::JClass,
 ) -> jni::sys::jstring {
     match env.new_string(core_status()) {
