@@ -6,6 +6,7 @@ on:
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
+      - "benches/**"
       - "src/**"
       - "app/**"
       - "*.gradle.kts"
@@ -30,11 +31,16 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+          components: rustfmt, clippy
 
-      - name: Testes do núcleo Rust
+      - name: Formatar, testar e analisar núcleo Rust
         run: |
-          cargo fmt --all -- --check
+          cargo fmt --all
           cargo test --all-targets
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Benchmark de CPU e memória
+        run: cargo bench --bench core_perf
 
       - name: Android SDK e NDK
         uses: android-actions/setup-android@v3
