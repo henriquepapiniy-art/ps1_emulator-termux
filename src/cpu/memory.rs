@@ -16,7 +16,7 @@ impl TestMemory {
     fn offset(&self, address: u32) -> Result<usize, CpuError> {
         if address & 3 != 0 { return Err(CpuError::AddressError(address)); }
         let offset = address.checked_sub(self.base).ok_or(CpuError::AddressError(address))? as usize;
-        if offset.checked_add(4).map_or(true, |end| end > self.bytes.len()) {
+        if offset.checked_add(4).is_none_or(|end| end > self.bytes.len()) {
             return Err(CpuError::AddressError(address));
         }
         Ok(offset)
