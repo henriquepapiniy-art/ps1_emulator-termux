@@ -1,7 +1,7 @@
 mod cpu;
 mod diagnostics;
 
-use cpu::{memory::Ps1Memory, CpuState};
+use cpu::{memory::{Memory, Ps1Memory}, CpuState};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
