@@ -121,7 +121,7 @@ impl Ps1Memory {
 
     fn physical_address(address: u32) -> u32 {
         match address {
-            0x8000_0000..=0x9FFF_FFFF | 0xA000_0000..=0xBFFF_FFFF => address & 0x1FFF_FFFF,
+            0x8000_0000..=0xBFFF_FFFF => address & 0x1FFF_FFFF,
             _ => address,
         }
     }
