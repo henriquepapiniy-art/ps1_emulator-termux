@@ -182,7 +182,10 @@ mod tests {
         cpu.step(&mut mem).unwrap(); assert_eq!(cpu.reg(3), 7);
         cpu.step(&mut mem).unwrap(); assert_eq!(cpu.reg(4), 0);
         cpu.step(&mut mem).unwrap();
-        assert_eq!(cpu.pc, BASE + 16);
+        assert_eq!(cpu.pc, BASE + 20);
+        assert_eq!(cpu.reg(5), 5);
+        cpu.step(&mut mem).unwrap();
+        assert_eq!(cpu.reg(6), 6);
     }
 
     #[test]
