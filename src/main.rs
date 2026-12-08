@@ -11,7 +11,7 @@ fn main() -> ExitCode {
 
     let cpu = CpuState::default();
     println!("\nCPU MIPS: PC = {:#010X}, 32 registradores, HI = {}, LO = {}.", cpu.pc, cpu.hi, cpu.lo);
-    println!("Registrador zero (r0): {}", cpu.registers[0]);
+    println!("Registrador zero (r0): {}", cpu.reg(0));
 
     // Demonstração limitada: ADDIU r1, r0, 1 em memória isolada.
     let mut memory = TestMemory::new(cpu.pc, 4);
