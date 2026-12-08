@@ -31,6 +31,11 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Testes do núcleo Rust
+        run: |
+          cargo fmt --all -- --check
+          cargo test --all-targets
+
       - name: Android SDK e NDK
         uses: android-actions/setup-android@v3
         with:
@@ -52,6 +57,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Testes unitários Android
+        run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Compilar APK Debug
         run: gradle --no-daemon :app:assembleDebug
