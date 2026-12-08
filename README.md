@@ -1,36 +1,43 @@
 # PS1 Emulator Rust para Termux
 
-**Versão:** 0.1.0  
+**Versão:** 0.2.0  
 **Alvo inicial:** Android/Termux ARM64 (AArch64)  
-**Linguagem:** Rust (sem dependências externas)
+**Linguagem:** Rust, sem dependências externas.
 
-## Estado do projeto
+## Estado da versão 0.2
 
-A versão 0.1 estabelece a estrutura do projeto, diagnóstico do ambiente e estado inicial para a futura CPU MIPS R3000A. **Não existe emulação funcional de jogos nesta versão.** Não há ainda CPU executora, GPU, áudio, BIOS, leitura de discos ou compatibilidade com imagens de jogos.
+Implementa um núcleo inicial executável da CPU MIPS R3000A: 32 registradores gerais, PC, HI/LO, busca e execução de um subconjunto MIPS I. LW/SW usam memória plana isolada para testes.
+
+**Ainda não é um emulador completo de PlayStation 1.** Não há BIOS, mapa real de memória, GPU, SPU, CD-ROM, DMA, timers, controladores ou suporte para iniciar jogos.
+
+## Instruções implementadas
+
+| Grupo | Instruções | Comportamento |
+|---|---|---|
+| Aritmética R | ADD, ADDU, SUB, SUBU | ADD/SUB detectam overflow signed; ADDU/SUBU fazem wrap de 32 bits |
+| Lógica R | AND, OR, XOR, NOR | Operações bit a bit |
+| Comparação R | SLT, SLTU | Comparação signed e unsigned |
+| Imediatas | ADDI, ADDIU | Imediata com extensão de sinal; ADDI detecta overflow |
+| Lógica imediata | ANDI, ORI, XORI | Imediata com extensão de zero |
+| Constante | LUI | Imediata nos 16 bits superiores |
+| Memória | LW, SW | Palavras alinhadas de 32 bits via trait Memory |
+| Desvios | BEQ, BNE | Offset relativo com sinal e delay slot |
+| Saltos | J, JAL | Alvo pseudo-direto; JAL grava r31 = PC + 8 |
+
+r0 permanece sempre zero. Registradores gerais, PC, HI e LO têm 32 bits. O delay slot de uma instrução é preservado para branches e jumps. Endereços LW/SW devem ser alinhados em quatro bytes.
+
+ADD, SUB e ADDI retornam ArithmeticOverflow e não gravam o destino quando ocorre overflow signed. Instruções não implementadas retornam ReservedInstruction. O mecanismo completo de exceções do processador ainda não está modelado.
 
 ## Estrutura
 
 ```text
-.
-├── Cargo.toml
-├── src/
-│   ├── main.rs
-│   ├── diagnostics.rs
-│   └── cpu/
-│       └── mod.rs
-├── scripts/
-│   └── setup-termux.sh
-└── .github/
-    └── workflows/
-        └── rust.yml
+src/
+├── main.rs
+├── diagnostics.rs
+└── cpu/
+    ├── mod.rs
+    └── memory.rs
 ```
-
-## Requisitos
-
-- Android com Termux instalado.
-- Dispositivo ARM64/AArch64 é o alvo principal.
-- Conexão com a internet para instalar os pacotes.
-- Pacotes Termux: `rust`, `git`, `clang` e `make`.
 
 ## Instalação no Termux
 
@@ -40,39 +47,36 @@ cd ps1_emulator-termux
 bash scripts/setup-termux.sh
 ```
 
-O script atualiza os pacotes, instala Rust/Cargo e ferramentas de compilação, e informa a arquitetura detectada.
+Para atualizar uma cópia existente: `git pull origin main`.
 
-## Compilar e testar
-
-Na raiz do projeto:
+## Compilar, testar e executar
 
 ```bash
 cargo fmt --all -- --check
 cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
 cargo build --release
-```
-
-Para executar o diagnóstico:
-
-```bash
 cargo run --release
 ```
 
-O relatório mostra sistema operacional, arquitetura Rust e largura de ponteiro. A indicação ARM64 é uma verificação inicial; a confirmação real deve ser feita compilando e executando no dispositivo Termux.
+O GitHub Actions executa os mesmos quatro comandos em runner Linux. Isso não substitui teste nativo no Termux ARM64.
 
-## Preparação da CPU MIPS R3000A (versão 0.2)
+## Preparação da memória para a versão 0.3
 
-O módulo `src/cpu/` reserva 32 registradores gerais de 32 bits, Program Counter (PC) inicializado em `0xBFC00000`, e registradores HI e LO.
+A CPU usa o trait `cpu::memory::Memory`, com leitura e escrita de palavras de 32 bits. `TestMemory` é uma RAM plana para testes. Na versão 0.3, outra implementação poderá mapear RAM principal, BIOS e registradores de hardware do PS1 sem acoplar esses dispositivos à CPU.
 
-A versão 0.2 poderá adicionar, em etapas testáveis, decodificação de instruções MIPS I, operações aritméticas/lógicas, desvios, exceções e acesso à memória. O registrador zero (`r0`) deverá permanecer constante em zero durante a execução.
+## Diagnósticos preservados da versão 0.1
 
-## Limitações conhecidas da versão 0.1
+O módulo diagnostics continua informando sistema operacional, arquitetura e largura de ponteiro, além de verificar se o alvo é candidato a Termux ARM64. A confirmação final depende de compilar e executar no próprio aparelho.
 
-- Estrutura experimental, sem núcleo de emulação.
-- Sem BIOS, SPU, GPU, CD-ROM ou controle.
+## Limitações técnicas
+
+- Subconjunto explícito de MIPS I; instruções não listadas não são executadas.
+- Sem pipeline, cache, TLB, coprocessadores, exceções completas ou interrupções.
+- HI/LO existem como estado, mas MULT/DIV e transferências HI/LO não estão implementadas.
+- LW/SW suportam palavras alinhadas de 32 bits; não há byte/halfword ou exceções detalhadas.
+- Memória atual é de teste, não o mapa de memória do console.
 - Nenhum jogo pode ser iniciado nesta versão.
-- O CI do GitHub Actions executa formatação, testes, Clippy e build em runner Linux x86_64; isso não substitui um teste nativo no Termux ARM64.
 
 ## Licença
 

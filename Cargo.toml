@@ -1,8 +1,8 @@
 [package]
 name = "ps1-emulator-termux"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Base experimental de emulador de PlayStation 1 para Termux ARM64"
+description = "Núcleo inicial MIPS R3000A para projeto experimental de PS1 no Termux"
 license = "MIT"
 
 [[bin]]
