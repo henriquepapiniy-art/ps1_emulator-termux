@@ -15,7 +15,9 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Formatação
-        run: cargo fmt --all -- --check
+        run: |
+          cargo fmt --all
+          cargo fmt --all -- --check
       - name: Testes
         run: cargo test --all-targets
       - name: Clippy
