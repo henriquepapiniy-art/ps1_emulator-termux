@@ -77,3 +77,25 @@ Nenhuma BIOS proprietária é distribuída. O núcleo aceita uma imagem externa 
 4. Definir sincronização de CPU/GPU/áudio com base nos ciclos de hardware. Evitar threads independentes sem modelo de sincronização, pois isso pode quebrar a temporização do PS1.
 5. Implementar frame pacing com relógio monotônico e apresentação sincronizada ao display. Em tela de 120 Hz, apresentar cada quadro em dois intervalos de refresh para manter a cadência de 60 Hz do jogo, sem duplicar a velocidade da emulação.
 6. Medir CPU, memória, renderização, latência e estabilidade térmica em dispositivos ARM64 reais. NEON só deve ser usado em rotinas vetorizáveis comprovadas por perfil.
+
+
+## Configurações Android — interface preparada
+
+A Activity Kotlin agora oferece:
+- Preferências independentes por jogo: escala Original/2x/3x/4x, filtro Nearest/Bilinear, suavização, V-Sync, backend selecionável (Auto/OpenGL ES/Vulkan), overlay de FPS e limite de apresentação (Original/30/60/120).
+- Persistência local em SharedPreferences e restauração dos padrões por jogo.
+- Menu de patches com catálogo vazio por padrão. Não há patches fictícios; um patch só deve ser incluído após identificação do jogo, validação de versão/região e teste de compatibilidade.
+- Menu de pausa com ações de sessão identificadas como indisponíveis enquanto não houver loop de emulação.
+
+**Limitações atuais:** essas opções são configuração/persistência de interface. Ainda não existe renderer, apresentação de quadros, medidor de FPS, detecção de quadros perdidos, identificação confiável de serial do jogo, execução de patches, sessão nativa, pause/resume, save state ou load state. O menu não afirma executar essas ações. A pausa automática ao ir para segundo plano depende da futura API de ciclo de vida da sessão Rust via JNI.
+
+Os valores 30/60/120 representam metas de apresentação, não mudança da frequência do relógio do PS1. O futuro limitador deverá controlar apresentação e pacing, mantendo a emulação sincronizada aos ciclos originais. Uma tela de 120 Hz deverá poder repetir cada quadro de um jogo a 60 Hz, sem executar o jogo duas vezes mais rápido.
+
+### Testes Android
+
+```bash
+gradle --no-daemon :app:testDebugUnitTest
+gradle --no-daemon :app:assembleDebug
+```
+
+A suíte `GameSettingsTest` verifica valores padrão, serialização, rejeição de opções inválidas e ausência de patches não verificados.
