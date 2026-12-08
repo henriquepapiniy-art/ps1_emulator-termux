@@ -1,0 +1,17 @@
+[package]
+name = "ps1-emulator-termux"
+version = "0.1.0"
+edition = "2021"
+description = "Base experimental de emulador de PlayStation 1 para Termux ARM64"
+license = "MIT"
+
+[[bin]]
+name = "ps1-emulator"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
