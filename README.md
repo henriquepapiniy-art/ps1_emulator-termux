@@ -1,32 +1,39 @@
 # PS1 Emulator Rust para Termux
 
-**Versão:** 0.2.0  
+**Versão:** 0.3.0  
 **Alvo inicial:** Android/Termux ARM64 (AArch64)  
 **Linguagem:** Rust, sem dependências externas.
 
-## Estado da versão 0.2
+## Estado da versão 0.3
 
-Implementa um núcleo inicial executável da CPU MIPS R3000A: 32 registradores gerais, PC, HI/LO, busca e execução de um subconjunto MIPS I. LW/SW usam memória plana isolada para testes.
+A versão 0.3 adiciona o mapa inicial de memória do PlayStation 1 e mantém o núcleo MIPS R3000A e as instruções MIPS I da versão 0.2. A CPU continua genérica sobre o trait Memory; Ps1Memory fornece a implementação do console, enquanto TestMemory permanece disponível para testes da CPU.
 
-**Ainda não é um emulador completo de PlayStation 1.** Não há BIOS, mapa real de memória, GPU, SPU, CD-ROM, DMA, timers, controladores ou suporte para iniciar jogos.
+**Não é um emulador completo.** Ainda não existem GPU, SPU, CD-ROM, DMA, timers, controladores, interrupções ou execução de jogos.
 
-## Instruções implementadas
+## Mapa de memória implementado
 
-| Grupo | Instruções | Comportamento |
-|---|---|---|
-| Aritmética R | ADD, ADDU, SUB, SUBU | ADD/SUB detectam overflow signed; ADDU/SUBU fazem wrap de 32 bits |
-| Lógica R | AND, OR, XOR, NOR | Operações bit a bit |
-| Comparação R | SLT, SLTU | Comparação signed e unsigned |
-| Imediatas | ADDI, ADDIU | Imediata com extensão de sinal; ADDI detecta overflow |
-| Lógica imediata | ANDI, ORI, XORI | Imediata com extensão de zero |
-| Constante | LUI | Imediata nos 16 bits superiores |
-| Memória | LW, SW | Palavras alinhadas de 32 bits via trait Memory |
-| Desvios | BEQ, BNE | Offset relativo com sinal e delay slot |
-| Saltos | J, JAL | Alvo pseudo-direto; JAL grava r31 = PC + 8 |
+| Região | Endereços físicos | Tamanho | Acesso |
+|---|---:|---:|---|
+| RAM principal | 0x00000000–0x001FFFFF | 2 MiB | Leitura/escrita |
+| Espelhos da RAM | 0x00200000–0x007FFFFF | janela de 8 MiB total | Alias para os mesmos 2 MiB |
+| Scratchpad | 0x1F800000–0x1F8003FF | 1 KiB | Leitura/escrita |
+| BIOS | 0x1FC00000–0x1FC7FFFF | 512 KiB | Somente leitura, requer imagem externa |
 
-r0 permanece sempre zero. Registradores gerais, PC, HI e LO têm 32 bits. O delay slot de uma instrução é preservado para branches e jumps. Endereços LW/SW devem ser alinhados em quatro bytes.
+A RAM também é acessível pelos segmentos KSEG0 (0x80000000–0x807FFFFF) e KSEG1 (0xA0000000–0xA07FFFFF), que são convertidos para o endereço físico correspondente. Os endereços não mapeados retornam AddressError.
 
-ADD, SUB e ADDI retornam ArithmeticOverflow e não gravam o destino quando ocorre overflow signed. Instruções não implementadas retornam ReservedInstruction. O mecanismo completo de exceções do processador ainda não está modelado.
+A janela de RAM de 8 MiB repete a mesma RAM física de 2 MiB. Scratchpad e BIOS não são aliases da RAM.
+
+## Acesso e erros
+
+A interface Memory oferece read8, read16, read_word (32 bits), write8, write16 e write_word (32 bits), em little-endian. Acessos de 16 bits exigem alinhamento de 2 bytes; acessos de 32 bits exigem alinhamento de 4 bytes. Acessos inválidos retornam AddressError, escrita na BIOS retorna ReadOnlyAddress e leitura da BIOS antes de carregar uma imagem retorna BiosNotLoaded.
+
+Ps1Memory::load_bios aceita uma imagem externa de exatamente 512 KiB. Nenhum arquivo de BIOS é incluído ou baixado pelo projeto. O usuário deve possuir e fornecer legalmente sua própria imagem. A região reservada não é preenchida com instruções fictícias.
+
+## CPU MIPS R3000A
+
+Mantidas as instruções da versão 0.2: ADD, ADDU, SUB, SUBU, AND, OR, XOR, NOR, SLT, SLTU, ADDI, ADDIU, ANDI, ORI, XORI, LUI, LW, SW, BEQ, BNE, J e JAL. ADD/SUB/ADDI detectam overflow signed; as operações unsigned fazem wrap de 32 bits. O banco tem 32 registradores de 32 bits, r0 é fixo em zero, e PC/HI/LO têm 32 bits.
+
+LW e SW continuam acessando palavras alinhadas via Memory; agora podem operar sobre Ps1Memory. Acesso de byte e meia palavra está disponível pela interface de memória, mas as instruções LB/LH/SB/SH ainda não foram implementadas na CPU.
 
 ## Estrutura
 
@@ -59,24 +66,23 @@ cargo build --release
 cargo run --release
 ```
 
-O GitHub Actions executa os mesmos quatro comandos em runner Linux. Isso não substitui teste nativo no Termux ARM64.
+O GitHub Actions executa as verificações em runner Linux. Isso não substitui teste nativo no Termux ARM64.
 
-## Preparação da memória para a versão 0.3
+## Diagnósticos preservados
 
-A CPU usa o trait `cpu::memory::Memory`, com leitura e escrita de palavras de 32 bits. `TestMemory` é uma RAM plana para testes. Na versão 0.3, outra implementação poderá mapear RAM principal, BIOS e registradores de hardware do PS1 sem acoplar esses dispositivos à CPU.
+O módulo diagnostics continua informando sistema operacional, arquitetura e largura de ponteiro e verifica se o alvo é candidato a Termux ARM64.
 
-## Diagnósticos preservados da versão 0.1
+## Limitações
 
-O módulo diagnostics continua informando sistema operacional, arquitetura e largura de ponteiro, além de verificar se o alvo é candidato a Termux ARM64. A confirmação final depende de compilar e executar no próprio aparelho.
-
-## Limitações técnicas
-
-- Subconjunto explícito de MIPS I; instruções não listadas não são executadas.
-- Sem pipeline, cache, TLB, coprocessadores, exceções completas ou interrupções.
-- HI/LO existem como estado, mas MULT/DIV e transferências HI/LO não estão implementadas.
-- LW/SW suportam palavras alinhadas de 32 bits; não há byte/halfword ou exceções detalhadas.
-- Memória atual é de teste, não o mapa de memória do console.
+- Sem TLB, pipeline, cache, coprocessadores ou modelo completo de exceções/interrupções.
+- Sem mapa de registradores de hardware, DMA ou temporizadores.
+- BIOS somente pode ser lida depois de fornecida uma imagem externa de 512 KiB.
+- A memória ainda não implementa todas as regiões e regras de barramento do console.
 - Nenhum jogo pode ser iniciado nesta versão.
+
+## Próxima etapa
+
+A versão 0.4 poderá adicionar as demais regiões de hardware e integração progressiva dos dispositivos, mantendo a separação entre CPU, barramento e periféricos.
 
 ## Licença
 
