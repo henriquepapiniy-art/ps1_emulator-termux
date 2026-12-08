@@ -34,16 +34,9 @@ A versão 0.1 estabelece a estrutura do projeto, diagnóstico do ambiente e esta
 
 ## Instalação no Termux
 
-Clone o repositório e entre na pasta:
-
 ```bash
 git clone https://github.com/henriquepapiniy-art/ps1_emulator-termux.git
 cd ps1_emulator-termux
-```
-
-Execute o script de preparação:
-
-```bash
 bash scripts/setup-termux.sh
 ```
 
@@ -70,10 +63,7 @@ O relatório mostra sistema operacional, arquitetura Rust e largura de ponteiro.
 
 ## Preparação da CPU MIPS R3000A (versão 0.2)
 
-O módulo `src/cpu/` reserva:
-- 32 registradores gerais de 32 bits;
-- Program Counter (PC), inicializado no endereço de boot `0xBFC00000`;
-- registradores HI e LO.
+O módulo `src/cpu/` reserva 32 registradores gerais de 32 bits, Program Counter (PC) inicializado em `0xBFC00000`, e registradores HI e LO.
 
 A versão 0.2 poderá adicionar, em etapas testáveis, decodificação de instruções MIPS I, operações aritméticas/lógicas, desvios, exceções e acesso à memória. O registrador zero (`r0`) deverá permanecer constante em zero durante a execução.
 
